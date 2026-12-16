@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { CATEGORIES } from "@/lib/categories";
 import { isValidISODate } from "@/lib/dates";
+import { PERSON_COLORS } from "@/lib/members";
 
 const displayName = z
   .string()
@@ -113,3 +114,5 @@ export const contributionSchema = z.object({
 // ------------------------------------------------------------ ajustes
 
 export const memberNameSchema = z.object({ display_name: displayName });
+
+export const memberColorSchema = z.object({ color: z.enum(PERSON_COLORS) });

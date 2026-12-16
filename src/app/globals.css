@@ -16,6 +16,13 @@
   --danger-bg: #fee2e2;
   --person-1: #7c3aed;
   --person-2: #ea580c;
+  /* Colores elegibles por persona (validados: contraste ≥ 3:1 y pares distinguibles). */
+  --pc-morado: #7c3aed;
+  --pc-naranja: #ea580c;
+  --pc-azul: #2563eb;
+  --pc-turquesa: #0d9488;
+  --pc-rosa: #db2777;
+  --pc-ambar: #d97706;
   color-scheme: light;
 }
 
@@ -36,6 +43,12 @@
     --danger-bg: #450a0a;
     --person-1: #a78bfa;
     --person-2: #fb923c;
+    --pc-morado: #9775f5;
+    --pc-naranja: #ee6a12;
+    --pc-azul: #3b82f6;
+    --pc-turquesa: #0fa595;
+    --pc-rosa: #ec4899;
+    --pc-ambar: #d48806;
     color-scheme: dark;
   }
 }
@@ -56,6 +69,12 @@
   --color-danger-bg: var(--danger-bg);
   --color-person-1: var(--person-1);
   --color-person-2: var(--person-2);
+  --color-pc-morado: var(--pc-morado);
+  --color-pc-naranja: var(--pc-naranja);
+  --color-pc-azul: var(--pc-azul);
+  --color-pc-turquesa: var(--pc-turquesa);
+  --color-pc-rosa: var(--pc-rosa);
+  --color-pc-ambar: var(--pc-ambar);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

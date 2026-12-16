@@ -28,6 +28,26 @@ create table if not exists public.members (
   unique (household_id, user_id)
 );
 
+-- Color de cada persona (elegible en Ajustes). Para bases ya creadas: se
+-- agrega la columna y se rellena con el color que tenían (morado para quien
+-- creó el hogar y naranja para quien se unió).
+alter table public.members add column if not exists color text;
+
+update public.members m
+set color = case when r.rn = 1 then 'morado' else 'naranja' end
+from (
+  select user_id, row_number() over (partition by household_id order by created_at, user_id) as rn
+  from public.members
+) r
+where r.user_id = m.user_id and m.color is null;
+
+alter table public.members alter column color set not null;
+alter table public.members drop constraint if exists members_color_check;
+alter table public.members add constraint members_color_check
+  check (color in ('morado', 'naranja', 'azul', 'turquesa', 'rosa', 'ambar'));
+-- Las dos personas de un hogar no pueden tener el mismo color.
+create unique index if not exists members_household_color_idx on public.members (household_id, color);
+
 -- Hogar de la persona autenticada. SECURITY DEFINER para que las políticas
 -- de RLS puedan usarla sin recursión sobre la tabla members.
 create or replace function public.my_household()
@@ -133,8 +153,8 @@ create policy households_update on public.households
 revoke insert, update, delete on public.households from authenticated;
 grant update (name) on public.households to authenticated;
 
--- members: se ven las dos personas del hogar y se puede editar el nombre de
--- cualquiera de ellas. Alta solo vía RPC.
+-- members: se ven las dos personas del hogar y se puede editar el nombre y el
+-- color de cualquiera de ellas. Alta solo vía RPC.
 drop policy if exists members_select on public.members;
 create policy members_select on public.members
   for select to authenticated using (household_id = (select public.my_household()));
@@ -146,7 +166,7 @@ create policy members_update on public.members
   with check (household_id = (select public.my_household()));
 
 revoke insert, update, delete on public.members from authenticated;
-grant update (display_name) on public.members to authenticated;
+grant update (display_name, color) on public.members to authenticated;
 
 -- Tablas de datos: lectura y escritura completa para los miembros del hogar.
 do $$
@@ -222,8 +242,8 @@ begin
     end;
   end loop;
 
-  insert into public.members (user_id, household_id, display_name)
-  values (v_uid, v_household, trim(p_display_name));
+  insert into public.members (user_id, household_id, display_name, color)
+  values (v_uid, v_household, trim(p_display_name), 'morado');
 
   return v_code;
 end;
@@ -239,6 +259,7 @@ as $$
 declare
   v_uid uuid := auth.uid();
   v_household uuid;
+  v_other_color text;
   v_code text := upper(regexp_replace(coalesce(p_code, ''), '[^A-Za-z0-9]', '', 'g'));
 begin
   if v_uid is null then
@@ -260,8 +281,14 @@ begin
     raise exception 'Este hogar ya tiene dos personas' using errcode = 'P0001';
   end if;
 
-  insert into public.members (user_id, household_id, display_name)
-  values (v_uid, v_household, trim(p_display_name));
+  -- Naranja, salvo que la otra persona ya use naranja o ámbar (que se confunden).
+  select color into v_other_color from public.members where household_id = v_household limit 1;
+
+  insert into public.members (user_id, household_id, display_name, color)
+  values (
+    v_uid, v_household, trim(p_display_name),
+    case when v_other_color in ('naranja', 'ambar') then 'morado' else 'naranja' end
+  );
 
   return v_household;
 end;

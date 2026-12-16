@@ -5,8 +5,15 @@ import { useHousehold } from "@/components/household/household-provider";
 import { SignOutButton } from "@/components/household/sign-out-button";
 import { Card, PageHeader } from "@/components/ui/card";
 import { Button, Field, Input } from "@/components/ui/form";
-import { dotClass, type Member } from "@/lib/members";
-import { memberNameSchema } from "@/lib/schemas";
+import {
+  COLOR_LABEL,
+  PERSON_COLORS,
+  colorAvailable,
+  dotClass,
+  type Member,
+  type PersonColor,
+} from "@/lib/members";
+import { memberColorSchema, memberNameSchema } from "@/lib/schemas";
 import { createClient } from "@/lib/supabase/client";
 
 export function SettingsView() {
@@ -21,10 +28,19 @@ export function SettingsView() {
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start lg:gap-6">
         <Card className="lg:row-span-2">
           <h2 className="mb-1 font-semibold">Personas del hogar</h2>
-          <p className="mb-4 text-sm text-muted">Cada persona tiene un color fijo para identificar sus movimientos.</p>
-          <div className="flex flex-col gap-4">
+          <p className="mb-4 text-sm text-muted">
+            El color identifica los movimientos de cada persona. Los colores que se confunden con el
+            de la otra persona no se pueden elegir.
+          </p>
+          <div className="flex flex-col divide-y divide-border">
             {members.map((m) => (
-              <MemberNameForm key={m.user_id} member={m} isMe={m.user_id === userId} />
+              <div key={m.user_id} className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
+                <MemberNameForm member={m} isMe={m.user_id === userId} />
+                <MemberColorPicker
+                  member={m}
+                  otherColor={members.find((o) => o.user_id !== m.user_id)?.color}
+                />
+              </div>
             ))}
           </div>
         </Card>
@@ -125,5 +141,72 @@ function MemberNameForm({ member, isMe }: { member: Member; isMe: boolean }) {
         </div>
       </Field>
     </form>
+  );
+}
+
+function MemberColorPicker({ member, otherColor }: { member: Member; otherColor?: PersonColor }) {
+  const { refresh } = useHousehold();
+  const [saving, setSaving] = useState<PersonColor | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function choose(color: PersonColor) {
+    if (color === member.color || saving) return;
+    const parsed = memberColorSchema.safeParse({ color });
+    if (!parsed.success || !colorAvailable(color, otherColor)) return;
+    setSaving(color);
+    setError(null);
+    const { error } = await createClient()
+      .from("members")
+      .update(parsed.data)
+      .eq("user_id", member.user_id);
+    if (error) {
+      setError("No pudimos cambiar el color. Inténtalo de nuevo.");
+    } else {
+      await refresh();
+    }
+    setSaving(null);
+  }
+
+  return (
+    <div>
+      <p className="mb-2 text-sm font-medium">Color de {member.display_name}</p>
+      <div role="radiogroup" aria-label={`Color de ${member.display_name}`} className="flex flex-wrap gap-2">
+        {PERSON_COLORS.map((color) => {
+          const selected = member.color === color;
+          const available = selected || colorAvailable(color, otherColor);
+          const reason =
+            color === otherColor ? "lo usa la otra persona" : "se confunde con el de la otra persona";
+          return (
+            <button
+              key={color}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              disabled={!available || saving !== null}
+              onClick={() => choose(color)}
+              title={available ? COLOR_LABEL[color] : `${COLOR_LABEL[color]}: ${reason}`}
+              aria-label={available ? COLOR_LABEL[color] : `${COLOR_LABEL[color]} (${reason})`}
+              className={`relative flex size-10 items-center justify-center rounded-full transition ${
+                selected ? "ring-2 ring-foreground ring-offset-2 ring-offset-surface" : ""
+              } ${available ? "hover:scale-110" : "cursor-not-allowed opacity-25"}`}
+            >
+              <span aria-hidden className={`size-8 rounded-full ${dotClass[color]}`} />
+              {selected ? (
+                <span aria-hidden className="absolute text-sm font-bold text-white">
+                  ✓
+                </span>
+              ) : saving === color ? (
+                <span aria-hidden className="absolute size-4 animate-spin rounded-full border-2 border-white border-r-transparent" />
+              ) : null}
+            </button>
+          );
+        })}
+      </div>
+      {error ? (
+        <p role="alert" className="mt-2 text-sm text-negative">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

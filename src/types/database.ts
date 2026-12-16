@@ -32,18 +32,21 @@ export type Database = {
           user_id: string;
           household_id: string;
           display_name: string;
+          color: string;
           created_at: string;
         };
         Insert: {
           user_id: string;
           household_id: string;
           display_name: string;
+          color: string;
           created_at?: string;
         };
         Update: {
           user_id?: string;
           household_id?: string;
           display_name?: string;
+          color?: string;
           created_at?: string;
         };
         Relationships: [

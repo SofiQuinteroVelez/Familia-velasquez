@@ -40,7 +40,7 @@ export function HouseholdProvider({
     const supabase = createClient();
     const [{ data: household }, { data: members }] = await Promise.all([
       supabase.from("households").select("id, name, invite_code").maybeSingle(),
-      supabase.from("members").select("user_id, display_name, created_at"),
+      supabase.from("members").select("user_id, display_name, created_at, color"),
     ]);
     if (household && members) {
       setData((prev) => ({ ...prev, household, members }));

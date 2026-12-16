@@ -1,6 +1,6 @@
 # Finanzas en pareja
 
-Web para que dos personas compartan las finanzas de su hogar: movimientos, tarjetas de crédito y metas de ahorro. Cada movimiento guarda **quién lo hizo**, y cada persona tiene un color fijo (morado para quien crea el hogar y naranja para quien se une). No hay división de gastos ni cuentas de "quién le debe a quién".
+Web para que dos personas compartan las finanzas de su hogar: movimientos, tarjetas de crédito y metas de ahorro. Cada movimiento guarda **quién lo hizo**, y cada persona tiene un color que la identifica: al principio es morado para quien crea el hogar y naranja para quien se une, y cada una puede cambiarlo en Ajustes. No hay división de gastos ni cuentas de "quién le debe a quién".
 
 **Stack:** Next.js 16 (App Router, Cache Components) · TypeScript · Tailwind CSS 4 · Supabase (Postgres, Auth y Realtime) · zod · Vitest · Vercel.
 
@@ -10,7 +10,7 @@ Web para que dos personas compartan las finanzas de su hogar: movimientos, tarje
 - **Gastos:** lista por mes. Desde un modal se crean, editan y eliminan movimientos (gasto o ingreso, monto, fecha, quién, nota, categoría y medio de pago).
 - **Tarjetas:** corte, pago y cupo de cada tarjeta. Muestra el ciclo actual, los extractos por pagar con el botón "Pagada ✓", las compras del ciclo y los extractos ya pagados.
 - **Metas:** ahorro, porcentaje y aportes por persona. Si la meta tiene fecha, calcula cuánto ahorrar al mes.
-- **Ajustes:** nombre de cada persona y código de invitación del hogar.
+- **Ajustes:** nombre y color de cada persona (morado, naranja, azul, turquesa, rosa o ámbar; se bloquean los colores que se confunden con el de la otra persona) y código de invitación del hogar.
 - Lo que registra una persona aparece al instante en el teléfono de la otra (Supabase Realtime).
 
 ## 1. Crear el proyecto en Supabase
@@ -30,7 +30,7 @@ El script crea:
 - las funciones `create_household` y `join_household`, que dan de alta el hogar y validan el código de invitación (máximo 2 personas por hogar);
 - la configuración de Realtime para las tablas de datos.
 
-Puedes volver a ejecutarlo sin perder datos.
+Puedes volver a ejecutarlo sin perder datos. **Cada vez que actualices la app con cambios en `schema.sql`, vuelve a ejecutarlo antes de desplegar.**
 
 > Para comprobar Realtime, abre **Database → Publications → supabase_realtime**. Deben aparecer `members`, `cards`, `transactions`, `goals` y `goal_contributions`.
 
